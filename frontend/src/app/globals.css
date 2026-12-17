@@ -3,6 +3,13 @@
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  /* Prelegal colour scheme */
+  --color-accent: #ecad0a;    /* yellow highlights */
+  --color-primary: #209dd7;   /* links, focus rings */
+  --color-secondary: #753991; /* submit buttons */
+  --color-navy: #032147;      /* headings */
+  --color-muted: #888888;     /* secondary text */
 }
 
 body {
@@ -18,7 +25,7 @@ body {
   & h3 { @apply mt-6 mb-2 text-base font-bold; }
   & p { @apply mb-3; }
   & em { @apply text-zinc-500; }
-  & a { @apply text-indigo-700 underline; }
+  & a { @apply text-primary underline; }
   & ol { @apply mb-3 list-decimal space-y-3 pl-6; }
   & ul { @apply mb-3 list-disc space-y-1 pl-6; }
   & ul.contains-task-list { @apply list-none pl-0; }

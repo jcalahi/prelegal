@@ -1,0 +1,15 @@
+.git
+.claude
+.env
+.env.*
+**/.DS_Store
+**/node_modules
+frontend/.next
+frontend/out
+**/*.tsbuildinfo
+frontend/next-env.d.ts
+backend/.venv
+backend/data
+**/__pycache__
+**/*.db
+scripts

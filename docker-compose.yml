@@ -1,0 +1,9 @@
+services:
+  prelegal:
+    build: .
+    container_name: prelegal
+    ports:
+      - "8000:8000"
+    # Secrets such as KILO_API_KEY are passed in at run time and never baked into the image.
+    env_file: .env
+    restart: unless-stopped

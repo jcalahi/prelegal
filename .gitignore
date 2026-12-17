@@ -40,6 +40,7 @@ htmlcov/
 .ipynb_checkpoints/
 
 # Local databases
+backend/data/
 *.db
 *.sqlite
 *.sqlite3
