@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  @apply bg-zinc-100 font-sans text-zinc-900;
+}
+
+/* The agreement preview: a printed-document look for the rendered markdown. */
+.nda-document {
+  @apply font-serif text-[15px] leading-relaxed text-zinc-900;
+
+  & h1 { @apply mb-6 text-center text-2xl font-bold; }
+  & h2 { @apply mt-8 mb-3 text-lg font-bold; }
+  & h3 { @apply mt-6 mb-2 text-base font-bold; }
+  & p { @apply mb-3; }
+  & em { @apply text-zinc-500; }
+  & a { @apply text-indigo-700 underline; }
+  & ol { @apply mb-3 list-decimal space-y-3 pl-6; }
+  & ul { @apply mb-3 list-disc space-y-1 pl-6; }
+  & ul.contains-task-list { @apply list-none pl-0; }
+  & input[type="checkbox"] { @apply mr-2 align-middle; }
+  & table { @apply my-4 w-full border-collapse text-sm; }
+  & th, & td { @apply border border-zinc-300 px-3 py-2 text-left align-top; }
+  & td:not(:first-child), & th:not(:first-child) { @apply w-[38%]; }
+  & tr { @apply h-10; }
+}
