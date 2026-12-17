@@ -9,6 +9,10 @@ function Fail([string]$Message) {
     exit 1
 }
 
+if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
+    Fail "Docker is not installed. Install Docker Desktop from https://www.docker.com/products/docker-desktop/ and try again."
+}
+
 # Windows PowerShell 5.1 turns a native command's redirected error output into a terminating
 # error under "Stop", so relax it for this check alone.
 $ErrorActionPreference = "Continue"

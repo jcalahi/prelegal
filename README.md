@@ -14,7 +14,9 @@ Prelegal runs as a single Docker container. You need Docker and a `.env` file in
 | --- | --- | --- |
 | Mac | `scripts/start-mac.sh` | `scripts/stop-mac.sh` |
 | Linux | `scripts/start-linux.sh` | `scripts/stop-linux.sh` |
-| Windows | `scripts\start-windows.ps1` | `scripts\stop-windows.ps1` |
+| Windows | `scripts\start-windows.cmd` | `scripts\stop-windows.cmd` |
+
+On Windows, install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and start it first. You can double-click the `.cmd` scripts in File Explorer or run them from Command Prompt or PowerShell. They run the matching `.ps1` scripts without changing the PowerShell execution policy, which blocks scripts by default. The start script opens the app in your browser when it is ready.
 
 The app is then at http://localhost:8000. Sign-in is a demo for now: any email and password work. You then draft a Mutual NDA by chatting with the AI assistant, which fills in the agreement as you go; download it as a PDF when it is done.
 
