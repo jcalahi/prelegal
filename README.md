@@ -16,7 +16,9 @@ Prelegal runs as a single Docker container. You need Docker and a `.env` file in
 | Linux | `scripts/start-linux.sh` | `scripts/stop-linux.sh` |
 | Windows | `scripts\start-windows.ps1` | `scripts\stop-windows.ps1` |
 
-The app is then at http://localhost:8000. Sign-in is a demo for now: any email and password work.
+The app is then at http://localhost:8000. Sign-in is a demo for now: any email and password work. You then draft a Mutual NDA by chatting with the AI assistant, which fills in the agreement as you go; download it as a PDF when it is done.
+
+The assistant uses `KILO_API_KEY` to reach the Kilo AI Gateway (model `gpt-6-luna`, served by Cerebras). Without the key the rest of the app works, but the chat reports that the assistant is not set up.
 
 The SQLite database lives inside the container and is created from scratch each time the app starts, so stopping Prelegal discards all data.
 
@@ -34,4 +36,6 @@ cd frontend && npm ci && npm run build              # builds frontend/out
 cd ../backend && uv run uvicorn app.main:app --reload  # serves it at http://localhost:8000
 ```
 
-For live frontend changes, run `npm run dev` in `frontend/` (http://localhost:3000).
+The backend reads `KILO_API_KEY` from the project's `.env` file.
+
+For live frontend changes, run `npm run dev` in `frontend/` (http://localhost:3000). The AI chat does not work there, because the dev server cannot reach the backend's `/api`; test the chat on http://localhost:8000 after `npm run build`.

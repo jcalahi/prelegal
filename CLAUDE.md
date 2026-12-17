@@ -8,7 +8,7 @@ The available documents are covered in the catalog.json file in the project root
 
 @catalog.json
 
-The current implementation (after HAP-5) supports only the Mutual NDA, filled in through a form, with a demo sign-in (any email and password; no real authentication). It runs on the V1 foundation: a FastAPI backend serving the statically exported frontend, a temporary SQLite database, and Docker with start/stop scripts. AI chat, the other document types and real authentication are still to come.
+The current implementation (after HAP-6) supports only the Mutual NDA, filled in through AI chat (POST /api/chat, stateless, Structured Outputs), with a demo sign-in (any email and password; no real authentication). It runs on the V1 foundation: a FastAPI backend serving the statically exported frontend, a temporary SQLite database, and Docker with start/stop scripts. The other document types and real authentication are still to come.
 
 ## Development process
 
