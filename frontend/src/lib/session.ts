@@ -38,8 +38,17 @@ function subscribe(onChange: () => void): () => void {
   };
 }
 
-/** The stored string is the snapshot: strings compare by value, so renders stay stable. */
-const getSnapshot = () => localStorage.getItem(STORAGE_KEY);
+/**
+ * The stored string is the snapshot: strings compare by value, so renders stay stable.
+ * Browsers that block storage (some privacy modes) throw on access; treat that as signed out.
+ */
+function getSnapshot(): string | null {
+  try {
+    return localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
 /** On the server (and during prerendering) the session is not known yet. */
 const getServerSnapshot = () => undefined;
 

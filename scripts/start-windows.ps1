@@ -2,14 +2,25 @@
 $ErrorActionPreference = "Stop"
 Set-Location (Join-Path $PSScriptRoot "..")
 
-docker info *> $null
-if ($LASTEXITCODE -ne 0) {
-    Write-Error "Docker is not running. Start Docker Desktop and try again."
+# Prints a plain error message and exits. (Write-Error would throw under "Stop" and show a
+# raw PowerShell error instead of the message.)
+function Fail([string]$Message) {
+    Write-Host $Message -ForegroundColor Red
     exit 1
 }
+
+# Windows PowerShell 5.1 turns a native command's redirected error output into a terminating
+# error under "Stop", so relax it for this check alone.
+$ErrorActionPreference = "Continue"
+docker info *> $null
+$dockerRunning = $LASTEXITCODE -eq 0
+$ErrorActionPreference = "Stop"
+
+if (-not $dockerRunning) {
+    Fail "Docker is not running. Start Docker Desktop and try again."
+}
 if (-not (Test-Path ".env")) {
-    Write-Error "No .env file in $(Get-Location). Create one with KILO_API_KEY=... and try again."
-    exit 1
+    Fail "No .env file in $(Get-Location). Create one with KILO_API_KEY=... and try again."
 }
 
 docker compose up -d --build
@@ -25,5 +36,4 @@ for ($i = 0; $i -lt 30; $i++) {
         Start-Sleep -Seconds 1
     }
 }
-Write-Error "Prelegal did not answer within 30 seconds. See the logs with: docker compose logs"
-exit 1
+Fail "Prelegal did not answer within 30 seconds. See the logs with: docker compose logs"
