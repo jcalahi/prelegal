@@ -15,6 +15,9 @@ from app.llm import LlmError, LlmNotConfigured, complete_structured
 
 router = APIRouter()
 
+UNAVAILABLE = "The AI assistant is unavailable right now. Please try again."
+
+# Older messages are dropped. Nothing is lost: the whole document is sent every turn.
 MAX_MESSAGES = 60
 
 
@@ -29,7 +32,7 @@ def _iso_date(value: str) -> str:
 
 
 class ChatRequest(BaseModel):
-    messages: Annotated[list[ChatMessage], Field(min_length=1, max_length=MAX_MESSAGES)]
+    messages: Annotated[list[ChatMessage], Field(min_length=1)]
     values: nda.NdaValues
     # The user's local date, so "today" means their today rather than the server's.
     today: Annotated[str, AfterValidator(_iso_date)]
@@ -45,13 +48,18 @@ class ChatResponse(BaseModel):
 def chat(request: ChatRequest) -> ChatResponse:
     messages = [
         {"role": "system", "content": nda.system_prompt(request.today, request.values)},
-        *(message.model_dump() for message in request.messages),
+        *(message.model_dump() for message in request.messages[-MAX_MESSAGES:]),
     ]
     try:
         turn = complete_structured(messages, nda.NdaTurn)
     except LlmNotConfigured:
         raise HTTPException(503, "The AI assistant is not set up. Add KILO_API_KEY to .env.")
     except LlmError:
-        raise HTTPException(502, "The AI assistant is unavailable right now. Please try again.")
+        raise HTTPException(502, UNAVAILABLE)
 
-    return ChatResponse(reply=turn.reply.strip(), values=nda.to_values(turn, request.values))
+    # A blank reply would be stored as an empty message, which every later request rejects.
+    reply = turn.reply.strip()
+    if not reply:
+        raise HTTPException(502, UNAVAILABLE)
+
+    return ChatResponse(reply=reply, values=nda.to_values(turn, request.values))

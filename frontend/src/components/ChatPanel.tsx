@@ -4,6 +4,9 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import type { ChatMessage } from "@/lib/useDocumentChat";
 import { baseInputClass } from "./styles";
 
+/** The longest message the backend accepts (backend/app/api/chat.py). */
+const MAX_MESSAGE_LENGTH = 4000;
+
 interface ChatPanelProps {
   messages: ChatMessage[];
   pending: boolean;
@@ -16,11 +19,13 @@ interface ChatPanelProps {
 /** The conversation with the AI assistant: messages, a typing indicator, and a message box. */
 export function ChatPanel({ messages, pending, error, onSend, onRetry, onReset }: ChatPanelProps) {
   const [draft, setDraft] = useState("");
-  const endRef = useRef<HTMLDivElement>(null);
+  const logRef = useRef<HTMLDivElement>(null);
 
-  // Keep the newest message in view.
+  // Keep the newest message in view. Scrolls the message list only: scrollIntoView would also
+  // move the page, pulling phone users away from the preview.
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    const log = logRef.current;
+    if (log) log.scrollTop = log.scrollHeight;
   }, [messages, pending, error]);
 
   function submit(event?: FormEvent) {
@@ -52,7 +57,7 @@ export function ChatPanel({ messages, pending, error, onSend, onRetry, onReset }
         </button>
       </div>
 
-      <div role="log" aria-live="polite" className="min-h-0 flex-1 space-y-3 overflow-y-auto rounded-md bg-zinc-50 p-3">
+      <div ref={logRef} role="log" aria-live="polite" className="min-h-0 flex-1 space-y-3 overflow-y-auto rounded-md bg-zinc-50 p-3">
         {messages.map((message, index) => (
           <div key={index} className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}>
             <p
@@ -87,12 +92,12 @@ export function ChatPanel({ messages, pending, error, onSend, onRetry, onReset }
             </button>
           </div>
         )}
-        <div ref={endRef} />
       </div>
 
       <form onSubmit={submit} className="flex items-end gap-2">
         <textarea
           rows={2}
+          maxLength={MAX_MESSAGE_LENGTH}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={handleKeyDown}
