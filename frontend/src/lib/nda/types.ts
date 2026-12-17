@@ -6,7 +6,10 @@ export interface PartyValues {
   noticeAddress: string;
 }
 
-/** Everything the user enters to complete the Mutual NDA Cover Page. */
+/**
+ * Everything the user enters to complete the Mutual NDA Cover Page.
+ * The AI chat backend mirrors this shape in backend/app/documents/nda.py; keep the two in sync.
+ */
 export interface NdaValues {
   purpose: string;
   /** ISO date (YYYY-MM-DD) from a date input, or "" when not chosen yet. */
