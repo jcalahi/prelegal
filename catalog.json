@@ -1,0 +1,62 @@
+[
+  {
+    "name": "Mutual Non-Disclosure Agreement (Cover Page)",
+    "description": "Cover page for the Common Paper Mutual NDA, where the parties fill in the purpose, effective date, term, governing law and other deal-specific terms, and sign.",
+    "filename": "Mutual-NDA-coverpage.md"
+  },
+  {
+    "name": "Mutual Non-Disclosure Agreement (Standard Terms)",
+    "description": "Standard terms for a two-way NDA that lets both parties share confidential information for a stated purpose, covering use, protection, exceptions, term and return of information.",
+    "filename": "Mutual-NDA.md"
+  },
+  {
+    "name": "Cloud Service Agreement",
+    "description": "Standard terms for selling or buying cloud software (SaaS), covering access and use, support, fees, confidentiality, warranties, liability limits and termination.",
+    "filename": "CSA.md"
+  },
+  {
+    "name": "Professional Services Agreement",
+    "description": "Standard terms for engaging a provider to perform professional services under statements of work (SOWs), covering deliverables, fees, IP ownership, warranties and liability.",
+    "filename": "psa.md"
+  },
+  {
+    "name": "Software License Agreement",
+    "description": "Standard terms for licensing software that the customer installs and runs on its own systems, covering license scope, restrictions, support, fees, warranties and liability.",
+    "filename": "Software-License-Agreement.md"
+  },
+  {
+    "name": "Data Processing Agreement",
+    "description": "Terms governing how a provider processes personal data on a customer's behalf, covering processor and subprocessor roles, security, data subject requests, breach notice and cross-border transfers (GDPR-oriented).",
+    "filename": "DPA.md"
+  },
+  {
+    "name": "Business Associate Agreement",
+    "description": "HIPAA business associate agreement setting out how a provider may use, disclose and safeguard protected health information (PHI) on behalf of a covered entity.",
+    "filename": "BAA.md"
+  },
+  {
+    "name": "Service Level Agreement",
+    "description": "Service level terms that sit alongside a cloud service agreement, defining uptime and support response targets and the service credits owed when they are missed.",
+    "filename": "sla.md"
+  },
+  {
+    "name": "AI Addendum",
+    "description": "Addendum to a services agreement for products with AI features, covering use of AI services, input and output ownership, restrictions and use of customer data for model training.",
+    "filename": "AI-Addendum.md"
+  },
+  {
+    "name": "Pilot Agreement",
+    "description": "Short-form terms for a time-limited trial or evaluation of a product before purchase, covering pilot access, licensing, feedback, confidentiality and limited liability.",
+    "filename": "Pilot-Agreement.md"
+  },
+  {
+    "name": "Design Partner Agreement",
+    "description": "Terms for an early-access program where a partner uses a pre-release product and gives feedback to help shape it, covering access, feedback, confidentiality and IP.",
+    "filename": "design-partner-agreement.md"
+  },
+  {
+    "name": "Partnership Agreement",
+    "description": "Terms for a business partnership between two companies, covering each party's obligations, payments, trademark licensing, escalation, confidentiality and termination.",
+    "filename": "Partnership-Agreement.md"
+  }
+]
