@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { NdaCreator } from "@/components/NdaCreator";
-import { loadNdaTemplates } from "@/lib/nda/templates";
+import { DocumentCreator } from "@/components/DocumentCreator";
+import { loadDocuments } from "@/lib/documents/load";
 
 export const metadata: Metadata = {
-  title: "Mutual NDA Creator | Prelegal",
+  title: "Legal Document Creator | Prelegal",
 };
 
 export default function Home() {
-  return <NdaCreator templates={loadNdaTemplates()} />;
+  return <DocumentCreator bundles={loadDocuments()} />;
 }

@@ -17,7 +17,7 @@ body {
 }
 
 /* The agreement preview: a printed-document look for the rendered markdown. */
-.nda-document {
+.legal-document {
   @apply font-serif text-[15px] leading-relaxed text-zinc-900;
 
   & h1 { @apply mb-6 text-center text-2xl font-bold; }

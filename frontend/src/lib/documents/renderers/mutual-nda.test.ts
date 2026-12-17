@@ -1,26 +1,42 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { buildNdaMarkdown, escapeMarkdown, fillCoverPage, fillStandardTerms, formatDate, TemplateMismatchError } from "./fill";
-import { parseMarkdown } from "./markdown-to-pdf";
-import { DEFAULT_NDA_VALUES, type NdaValues } from "./types";
+import { escapeMarkdown, formatDate, stripTemplateHtml } from "../markdown";
+import { parseMarkdown } from "../markdown-to-pdf";
+import type { DocumentBundle, Values } from "../types";
+import { buildNdaMarkdown, fillCoverPage, TemplateMismatchError } from "./mutual-nda";
 
-const templatesDir = path.join(__dirname, "..", "..", "..", "..", "templates");
+const templatesDir = path.join(__dirname, "..", "..", "..", "..", "..", "templates");
 const coverPage = readFileSync(path.join(templatesDir, "Mutual-NDA-coverpage.md"), "utf-8");
 const standardTerms = readFileSync(path.join(templatesDir, "Mutual-NDA.md"), "utf-8");
 
-const filledValues: NdaValues = {
+const defaultValues: Values = {
+  purpose: "",
+  effectiveDate: "",
+  mndaTermKind: "expires",
+  mndaTermYears: "1",
+  confidentialityTermKind: "years",
+  confidentialityTermYears: "1",
+};
+
+const filledValues: Values = {
   purpose: "Exploring a joint venture.",
   effectiveDate: "2026-12-17",
-  mndaTerm: { type: "expires", years: 2 },
-  confidentialityTerm: { type: "perpetual" },
+  mndaTermKind: "expires",
+  mndaTermYears: "2",
+  confidentialityTermKind: "perpetual",
+  confidentialityTermYears: "1",
   governingLaw: "Delaware",
-  jurisdiction: "New Castle, DE",
+  chosenCourts: "New Castle, DE",
   modifications: "",
-  parties: [
-    { name: "Ada Lovelace", title: "CEO", company: "Acme Inc.", noticeAddress: "ada@acme.test" },
-    { name: "Alan Turing", title: "CTO", company: "Globex LLC", noticeAddress: "1 Main St\nSpringfield" },
-  ],
+  party1Name: "Ada Lovelace",
+  party1Title: "CEO",
+  party1Company: "Acme Inc.",
+  party1NoticeAddress: "ada@acme.test",
+  party2Name: "Alan Turing",
+  party2Title: "CTO",
+  party2Company: "Globex LLC",
+  party2NoticeAddress: "1 Main St\nSpringfield",
 };
 
 describe("fillCoverPage", () => {
@@ -53,7 +69,7 @@ describe("fillCoverPage", () => {
   });
 
   it("keeps the template's placeholders for fields left blank", () => {
-    const blank = fillCoverPage(coverPage, DEFAULT_NDA_VALUES);
+    const blank = fillCoverPage(coverPage, defaultValues);
     expect(blank).toContain("[Today’s date]");
     expect(blank).toContain("[Fill in state]");
     expect(blank).toContain("- [x] Expires 1 year from Effective Date.");
@@ -75,8 +91,9 @@ describe("fillCoverPage", () => {
   it("limits the number of years to 1-99", () => {
     const filled = fillCoverPage(coverPage, {
       ...filledValues,
-      mndaTerm: { type: "expires", years: 1_000_000 },
-      confidentialityTerm: { type: "years", years: 0 },
+      mndaTermYears: "1000000",
+      confidentialityTermKind: "years",
+      confidentialityTermYears: "0",
     });
     expect(filled).toContain("- [x] Expires 99 years from Effective Date.");
     expect(filled).toContain("- [x] 1 year from Effective Date");
@@ -88,9 +105,9 @@ describe("fillCoverPage", () => {
   });
 });
 
-describe("fillStandardTerms", () => {
+describe("stripTemplateHtml", () => {
   it("turns cover page links into plain text", () => {
-    const filled = fillStandardTerms(standardTerms);
+    const filled = stripTemplateHtml(standardTerms);
     expect(filled).not.toContain("<span");
     expect(filled).toContain("solely for the Purpose;");
   });
@@ -98,7 +115,8 @@ describe("fillStandardTerms", () => {
 
 describe("buildNdaMarkdown", () => {
   it("joins the cover page and the standard terms", () => {
-    const markdown = buildNdaMarkdown({ coverPage, standardTerms }, filledValues);
+    const bundle = { cover: coverPage, terms: standardTerms } as DocumentBundle;
+    const markdown = buildNdaMarkdown(bundle, filledValues);
     expect(markdown.indexOf("# Mutual Non-Disclosure Agreement")).toBe(0);
     expect(markdown).toContain("# Standard Terms");
   });

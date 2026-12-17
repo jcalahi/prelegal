@@ -3,31 +3,35 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiError, postJson } from "./api";
 import { todayIso } from "./dates";
+import type { Values } from "./documents/types";
 
 export interface ChatMessage {
   role: "user" | "assistant";
   content: string;
 }
 
-interface ChatResponse<V> {
+interface ChatResponse {
   reply: string;
-  values: V;
+  /** The id of the chosen document, or null while the assistant is still finding out. */
+  document: string | null;
+  values: Values;
 }
 
 const FALLBACK_ERROR = "Something went wrong. Please try again.";
 
 /**
- * A conversation with the AI assistant that fills in a document.
+ * A conversation with the AI assistant that chooses a document and fills it in.
  *
- * Each turn sends the whole conversation and the current document values to POST /api/chat,
- * which answers with the assistant's reply and the complete updated values. The reply and the
- * document update are applied together.
+ * Each turn sends the whole conversation, the chosen document (null before one is chosen) and its
+ * values to POST /api/chat, which answers with the assistant's reply, the document (which the
+ * assistant may have chosen or switched) and its complete updated values. They are applied together.
  */
-export function useDocumentChat<V>({ greeting, initialValues }: { greeting: string; initialValues: V }) {
+export function useDocumentChat({ greeting }: { greeting: string }) {
   const firstMessages = (): ChatMessage[] => [{ role: "assistant", content: greeting }];
 
   const [messages, setMessages] = useState<ChatMessage[]>(firstMessages);
-  const [values, setValues] = useState<V>(initialValues);
+  const [documentId, setDocumentId] = useState<string | null>(null);
+  const [values, setValues] = useState<Values>({});
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The request in flight, so starting over (or leaving the page) can cancel it.
@@ -42,12 +46,13 @@ export function useDocumentChat<V>({ greeting, initialValues }: { greeting: stri
     setPending(true);
     setError(null);
     try {
-      const response = await postJson<ChatResponse<V>>(
+      const response = await postJson<ChatResponse>(
         "/api/chat",
-        { messages: history, values, today: todayIso() },
+        { messages: history, document: documentId, values, today: todayIso() },
         controller.signal,
       );
       setMessages([...history, { role: "assistant", content: response.reply }]);
+      setDocumentId(response.document);
       setValues(response.values);
     } catch (cause) {
       if (controller.signal.aborted) return;
@@ -79,10 +84,11 @@ export function useDocumentChat<V>({ greeting, initialValues }: { greeting: stri
     inFlight.current?.abort();
     inFlight.current = null;
     setMessages(firstMessages());
-    setValues(initialValues);
+    setDocumentId(null);
+    setValues({});
     setPending(false);
     setError(null);
   }
 
-  return { messages, values, pending, error, send, retry, reset };
+  return { messages, documentId, values, pending, error, send, retry, reset };
 }
