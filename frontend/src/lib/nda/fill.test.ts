@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildNdaMarkdown, escapeMarkdown, fillCoverPage, fillStandardTerms, formatDate, TemplateMismatchError } from "./fill";
+import { parseMarkdown } from "./markdown-to-pdf";
 import { DEFAULT_NDA_VALUES, type NdaValues } from "./types";
 
 const templatesDir = path.join(__dirname, "..", "..", "..", "..", "templates");
@@ -63,6 +64,24 @@ describe("fillCoverPage", () => {
     expect(filled).toContain("Governing Law: \\*\\*New\\*\\* \\| York");
   });
 
+  it("does not crash when a value contains another placeholder's wording", () => {
+    const values = { ...filledValues, purpose: "List any modifications to the MNDA", governingLaw: "[Today’s date]" };
+    const filled = fillCoverPage(coverPage, values);
+    expect(filled).toContain("### Purpose\n\n*How Confidential Information may be used*\n\nList any modifications to the MNDA");
+    expect(filled).toContain("None.\n\nBy signing");
+    expect(filled).toContain("December 17, 2026");
+  });
+
+  it("limits the number of years to 1-99", () => {
+    const filled = fillCoverPage(coverPage, {
+      ...filledValues,
+      mndaTerm: { type: "expires", years: 1_000_000 },
+      confidentialityTerm: { type: "years", years: 0 },
+    });
+    expect(filled).toContain("- [x] Expires 99 years from Effective Date.");
+    expect(filled).toContain("- [x] 1 year from Effective Date");
+  });
+
   it("throws when the template no longer has an expected placeholder", () => {
     const changed = coverPage.replace("[Fill in state]", "[State]");
     expect(() => fillCoverPage(changed, filledValues)).toThrow(TemplateMismatchError);
@@ -90,6 +109,21 @@ describe("escapeMarkdown", () => {
     expect(escapeMarkdown("# Title")).toBe("\\# Title");
     expect(escapeMarkdown("1. First")).toBe("1\\. First");
     expect(escapeMarkdown("a_b [c]")).toBe("a\\_b \\[c\\]");
+    expect(escapeMarkdown("1) First")).toBe("1\\) First");
+    expect(escapeMarkdown("===")).toBe("\\=\\=\\=");
+  });
+});
+
+describe("typed formatting characters", () => {
+  it("keeps typed text as plain text in the parsed document", () => {
+    const markdown = fillCoverPage(coverPage, { ...filledValues, purpose: "Scope\n===\n1) Foo", modifications: "- item\n# Title" });
+    // The cover page itself has h1-h3 headings, lists and one table; typed text must add no
+    // new headings (setext or ATX) or lists beyond the two term option lists.
+    const root = parseMarkdown(markdown);
+    const headings = root.children.filter((node) => node.type === "heading");
+    const lists = root.children.filter((node) => node.type === "list");
+    expect(headings.map((node) => "depth" in node && node.depth)).toEqual([1, 2, 3, 3, 3, 3, 3, 3]);
+    expect(lists).toHaveLength(2);
   });
 });
 

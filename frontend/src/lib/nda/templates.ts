@@ -1,5 +1,5 @@
 import "server-only";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import type { NdaTemplates } from "./types";
 
@@ -7,7 +7,14 @@ import type { NdaTemplates } from "./types";
 const TEMPLATES_DIR = path.join(process.cwd(), "..", "templates");
 
 function readTemplate(filename: string): string {
-  return readFileSync(path.join(TEMPLATES_DIR, filename), "utf-8");
+  const file = path.join(TEMPLATES_DIR, filename);
+  if (!existsSync(file)) {
+    throw new Error(
+      `NDA template not found at ${file}. Run the app from the frontend/ folder of the full ` +
+        "repository, so that the repository's templates/ folder sits next to it.",
+    );
+  }
+  return readFileSync(file, "utf-8");
 }
 
 /**

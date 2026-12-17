@@ -14,6 +14,11 @@ npm run lint
 npm run build
 ```
 
+The app reads the agreement text from the repository's `templates/` folder, so run
+these commands from `frontend/` inside the full repository. Deploying `frontend/` on
+its own (for example as a hosting provider's root directory) will fail with a
+"template not found" error.
+
 ## How it works
 
 - `src/lib/nda/templates.ts` reads `templates/Mutual-NDA-coverpage.md` and
