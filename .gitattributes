@@ -1,2 +1,5 @@
 # Shell scripts must keep Unix line endings to run in bash, even when checked out on Windows.
 *.sh text eol=lf
+
+# Batch files need Windows line endings to run reliably in cmd.exe.
+*.cmd text eol=crlf
