@@ -1,4 +1,5 @@
-import { clampYears, termYears, type NdaTemplates, type NdaValues, type PartyValues } from "./types";
+import { blockText, cellText, formatDate, stripTemplateHtml } from "../markdown";
+import { clampYears, partyValue, type DocumentBundle, type PartyDetail, type Values } from "../types";
 
 /*
  * Fills the Common Paper Mutual NDA templates with the user's values.
@@ -36,16 +37,11 @@ const PLACEHOLDERS = {
   modifications: "List any modifications to the MNDA",
 } as const;
 
-const PARTY_ROWS: { label: string; field: keyof PartyValues }[] = [
-  { label: "Print Name", field: "name" },
-  { label: "Title", field: "title" },
-  { label: "Company", field: "company" },
-  { label: "Notice Address <label>Use either email or postal address</label>", field: "noticeAddress" },
-];
-
-const MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
+const PARTY_ROWS: { label: string; detail: PartyDetail }[] = [
+  { label: "Print Name", detail: "Name" },
+  { label: "Title", detail: "Title" },
+  { label: "Company", detail: "Company" },
+  { label: "Notice Address <label>Use either email or postal address</label>", detail: "NoticeAddress" },
 ];
 
 export class TemplateMismatchError extends Error {}
@@ -72,42 +68,20 @@ function replacePlaceholders(text: string, replacements: [placeholder: string, v
   return result + text.slice(position);
 }
 
-/** Escapes user input so it renders as literal text, not markdown. */
-export function escapeMarkdown(value: string): string {
-  return value
-    .replace(/[\\`*_[\]<>#|~+\-!&=()]/g, "\\$&")
-    .replace(/^(\s*\d+)\./gm, "$1\\.");
+/** The value entered for a field, or `fallback` (by default the template's placeholder). */
+function orFallback(value: string | undefined, fallback: string): string {
+  return value?.trim() ? blockText(value) : fallback;
 }
 
-/** Escaped text for a paragraph; line breaks the user typed are kept. */
-function blockText(value: string): string {
-  return escapeMarkdown(value.trim()).split(/\r?\n/).join("  \n");
-}
-
-/** Escaped text for a table cell, which must stay on one line. */
-function cellText(value: string): string {
-  return escapeMarkdown(value.trim().split(/\r?\n/).map((line) => line.trim()).filter(Boolean).join(", "));
-}
-
-/** Uses the value if one was entered, otherwise `fallback` (by default the template's placeholder). */
-function orFallback(value: string, fallback: string): string {
-  return value.trim() ? blockText(value) : fallback;
-}
-
-function yearsText(years: number): string {
-  const clamped = clampYears(years);
+function yearsText(years: string | undefined): string {
+  const clamped = clampYears(Number(years ?? 1));
   return clamped === 1 ? "1 year" : `${clamped} years`;
 }
 
-/** Formats an ISO date (YYYY-MM-DD) as e.g. "December 17, 2026", independent of time zone. */
-export function formatDate(isoDate: string): string {
-  const [year, month, day] = isoDate.split("-").map(Number);
-  return `${MONTHS[month - 1]} ${day}, ${year}`;
-}
-
-export function fillCoverPage(template: string, values: NdaValues): string {
-  const { mndaTerm, confidentialityTerm } = values;
-  const [first, second] = values.parties;
+export function fillCoverPage(template: string, values: Values): string {
+  // The term choices default to the template's own defaults: a 1 year term, 1 year of confidentiality.
+  const mndaExpires = values.mndaTermKind !== "until-terminated";
+  const confidentialityForYears = values.confidentialityTermKind !== "perpetual";
 
   const filled = replacePlaceholders(template, [
     [PLACEHOLDERS.purpose, orFallback(values.purpose, PLACEHOLDERS.purpose)],
@@ -115,23 +89,23 @@ export function fillCoverPage(template: string, values: NdaValues): string {
     [
       PLACEHOLDERS.mndaTerm,
       checkboxList([
-        [mndaTerm.type === "expires", expiresAfter(yearsText(termYears(mndaTerm)))],
-        [mndaTerm.type === "until-terminated", UNTIL_TERMINATED],
+        [mndaExpires, expiresAfter(yearsText(values.mndaTermYears))],
+        [!mndaExpires, UNTIL_TERMINATED],
       ]),
     ],
     [
       PLACEHOLDERS.confidentialityTerm,
       checkboxList([
-        [confidentialityTerm.type === "years", confidentialFor(yearsText(termYears(confidentialityTerm)))],
-        [confidentialityTerm.type === "perpetual", IN_PERPETUITY],
+        [confidentialityForYears, confidentialFor(yearsText(values.confidentialityTermYears))],
+        [!confidentialityForYears, IN_PERPETUITY],
       ]),
     ],
     [PLACEHOLDERS.governingLaw, orFallback(values.governingLaw, PLACEHOLDERS.governingLaw)],
-    [PLACEHOLDERS.jurisdiction, orFallback(values.jurisdiction, PLACEHOLDERS.jurisdiction)],
+    [PLACEHOLDERS.jurisdiction, orFallback(values.chosenCourts, PLACEHOLDERS.jurisdiction)],
     [PLACEHOLDERS.modifications, orFallback(values.modifications, "None.")],
-    ...PARTY_ROWS.map(({ label, field }): [string, string] => [
+    ...PARTY_ROWS.map(({ label, detail }): [string, string] => [
       `| ${label} | | |`,
-      `| ${label} | ${cellText(first[field])} | ${cellText(second[field])} |`,
+      `| ${label} | ${cellText(partyValue(values, 1, detail))} | ${cellText(partyValue(values, 2, detail))} |`,
     ]),
   ]);
 
@@ -139,12 +113,8 @@ export function fillCoverPage(template: string, values: NdaValues): string {
   return filled.replace(/<label>(.*?)<\/label>/g, "*$1*");
 }
 
-/** The Standard Terms have no blanks; their cover page references just become plain text. */
-export function fillStandardTerms(template: string): string {
-  return template.replace(/<span class="coverpage_link">(.*?)<\/span>/g, "$1");
-}
-
-/** The complete agreement as markdown: the filled Cover Page followed by the Standard Terms. */
-export function buildNdaMarkdown(templates: NdaTemplates, values: NdaValues): string {
-  return `${fillCoverPage(templates.coverPage, values)}\n\n${fillStandardTerms(templates.standardTerms)}`;
+/** The complete Mutual NDA as markdown: the filled Cover Page followed by the Standard Terms. */
+export function buildNdaMarkdown(bundle: DocumentBundle, values: Values): string {
+  if (!bundle.cover) throw new TemplateMismatchError("The Mutual NDA needs its cover page template");
+  return `${fillCoverPage(bundle.cover, values)}\n\n${stripTemplateHtml(bundle.terms)}`;
 }

@@ -8,7 +8,7 @@ The available documents are covered in the catalog.json file in the project root
 
 @catalog.json
 
-The current implementation (after HAP-6) supports only the Mutual NDA, filled in through AI chat (POST /api/chat, stateless, Structured Outputs), with a demo sign-in (any email and password; no real authentication). It runs on the V1 foundation: a FastAPI backend serving the statically exported frontend, a temporary SQLite database, and Docker with start/stop scripts. The other document types and real authentication are still to come.
+The current implementation (after HAP-7) supports all 11 documents in the catalog (the two Mutual NDA entries are one document), chosen and filled in through AI chat (POST /api/chat, stateless, Structured Outputs). The assistant picks the document from the conversation, can switch documents (keeping the parties, effective date, governing law and courts), and suggests the closest supported document for anything else. Every document's fields are defined once in documents.json, read by both the backend and the frontend. The Mutual NDA fills in its own cover page; the others get a generated Key Terms cover page in front of their standard terms. Sign-in is a demo (any email and password; no real authentication). It runs on the V1 foundation: a FastAPI backend serving the statically exported frontend, a temporary SQLite database, and Docker with start/stop scripts. Real authentication and saving documents are still to come.
 
 ## Development process
 

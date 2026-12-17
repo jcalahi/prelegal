@@ -21,6 +21,8 @@ class Settings:
     static_dir: Path
     # Key for the Kilo AI Gateway. Without it the app still runs, but the AI chat is unavailable.
     kilo_api_key: str | None
+    # The definitions of the supported documents and their fields (documents.json).
+    documents_file: Path
 
 
 def load_settings() -> Settings:
@@ -28,6 +30,9 @@ def load_settings() -> Settings:
         db_path=Path(os.getenv("PRELEGAL_DB_PATH", BACKEND_DIR / "data" / "prelegal.db")),
         static_dir=Path(os.getenv("PRELEGAL_STATIC_DIR", BACKEND_DIR.parent / "frontend" / "out")),
         kilo_api_key=os.getenv("KILO_API_KEY") or None,
+        documents_file=Path(
+            os.getenv("PRELEGAL_DOCUMENTS_FILE", BACKEND_DIR.parent / "documents.json")
+        ),
     )
 
 
