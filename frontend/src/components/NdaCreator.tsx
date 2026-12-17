@@ -6,6 +6,7 @@ import { downloadPdf } from "@/lib/nda/markdown-to-pdf";
 import { DEFAULT_NDA_VALUES, type NdaTemplates, type NdaValues } from "@/lib/nda/types";
 import { NdaForm } from "./NdaForm";
 import { NdaPreview } from "./NdaPreview";
+import { submitButtonClass } from "./styles";
 
 const TITLE = "Mutual Non-Disclosure Agreement";
 
@@ -31,20 +32,14 @@ export function NdaCreator({ templates }: { templates: NdaTemplates }) {
 
   return (
     <div className="flex flex-1 flex-col lg:flex-row">
-      <aside className="border-b border-zinc-200 bg-white lg:sticky lg:top-0 lg:h-screen lg:w-[400px] lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-b-0">
+      <aside className="border-b border-zinc-200 bg-white lg:sticky lg:top-14 lg:h-[calc(100vh-3.5rem)] lg:w-[400px] lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-b-0">
         <div className="space-y-6 p-6">
           <header className="space-y-1">
-            <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">Prelegal</p>
-            <h1 className="text-xl font-semibold text-zinc-900">Mutual NDA Creator</h1>
+            <h1 className="text-xl font-semibold text-navy">Mutual NDA Creator</h1>
             <p className="text-sm text-zinc-500">Fill in the details. The agreement on the right updates as you type.</p>
           </header>
 
-          <button
-            type="button"
-            onClick={handleDownload}
-            disabled={downloading}
-            className="w-full rounded-md bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:cursor-wait disabled:opacity-60"
-          >
+          <button type="button" onClick={handleDownload} disabled={downloading} className={submitButtonClass}>
             {downloading ? "Preparing PDF…" : "Download PDF"}
           </button>
           {error && (

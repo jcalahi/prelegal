@@ -2,15 +2,13 @@
 
 import { useState, type ReactNode } from "react";
 import { clampYears, MAX_YEARS, MIN_YEARS, termYears, type NdaValues, type PartyValues } from "@/lib/nda/types";
+import { baseInputClass } from "./styles";
 
 interface NdaFormProps {
   values: NdaValues;
   onChange: (values: NdaValues) => void;
 }
 
-const baseInputClass =
-  "rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 shadow-sm " +
-  "focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20";
 const inputClass = `${baseInputClass} w-full`;
 const optionClass = "flex items-center gap-2 text-sm text-zinc-700";
 

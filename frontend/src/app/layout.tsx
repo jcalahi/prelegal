@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Mutual NDA Creator | Prelegal",
-  description: "Fill in the key terms of a Common Paper Mutual NDA, preview it and download it as a PDF.",
+  title: "Prelegal",
+  description: "Draft common legal agreements from trusted templates, preview them and download them as PDFs.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
