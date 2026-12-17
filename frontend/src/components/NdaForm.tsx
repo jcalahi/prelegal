@@ -1,7 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
-import type { NdaValues, PartyValues } from "@/lib/nda/types";
+import { useState, type ReactNode } from "react";
+import { clampYears, MAX_YEARS, MIN_YEARS, termYears, type NdaValues, type PartyValues } from "@/lib/nda/types";
 
 interface NdaFormProps {
   values: NdaValues;
@@ -12,6 +12,14 @@ const baseInputClass =
   "rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 shadow-sm " +
   "focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20";
 const inputClass = `${baseInputClass} w-full`;
+const optionClass = "flex items-center gap-2 text-sm text-zinc-700";
+
+const PARTY_FIELDS: { field: keyof PartyValues; label: string; hint?: string }[] = [
+  { field: "name", label: "Name" },
+  { field: "title", label: "Title" },
+  { field: "company", label: "Company" },
+  { field: "noticeAddress", label: "Notice address", hint: "Email or postal address" },
+];
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
@@ -32,17 +40,51 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function YearsInput({ value, disabled, onChange }: { value: number; disabled: boolean; onChange: (years: number) => void }) {
+/** A group of radio options, announced to screen readers under its legend. */
+function OptionGroup({ legend, children }: { legend: string; children: ReactNode }) {
+  return (
+    <fieldset className="space-y-2">
+      <legend className="mb-2 text-sm font-medium text-zinc-800">{legend}</legend>
+      {children}
+    </fieldset>
+  );
+}
+
+/**
+ * A number of years from MIN_YEARS to MAX_YEARS. While the user is typing, the field may
+ * hold any text (even nothing); valid numbers are applied as they are typed, and the field
+ * shows the applied value again when it loses focus.
+ */
+function YearsInput({
+  label,
+  value,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  disabled: boolean;
+  onChange: (years: number) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+
   return (
     <input
       type="number"
-      min={1}
-      max={99}
-      value={value}
+      inputMode="numeric"
+      min={MIN_YEARS}
+      max={MAX_YEARS}
+      step={1}
+      value={draft ?? String(value)}
       disabled={disabled}
-      onChange={(event) => onChange(Math.max(1, Math.floor(Number(event.target.value)) || 1))}
+      aria-label={label}
+      onChange={(event) => {
+        setDraft(event.target.value);
+        const typed = Number(event.target.value);
+        if (event.target.value !== "" && Number.isFinite(typed)) onChange(clampYears(typed));
+      }}
+      onBlur={() => setDraft(null)}
       className={`${baseInputClass} w-16 shrink-0 disabled:opacity-50`}
-      aria-label="Number of years"
     />
   );
 }
@@ -64,8 +106,8 @@ export function NdaForm({ values, onChange }: NdaFormProps) {
   };
 
   const { mndaTerm, confidentialityTerm } = values;
-  const mndaYears = mndaTerm.type === "expires" ? mndaTerm.years : 1;
-  const confidentialityYears = confidentialityTerm.type === "years" ? confidentialityTerm.years : 1;
+  const mndaYears = termYears(mndaTerm);
+  const confidentialityYears = termYears(confidentialityTerm);
 
   return (
     <form className="space-y-8" onSubmit={(event) => event.preventDefault()}>
@@ -97,24 +139,26 @@ export function NdaForm({ values, onChange }: NdaFormProps) {
           </div>
         </Field>
 
-        <div className="space-y-2">
-          <span className="text-sm font-medium text-zinc-800">MNDA term</span>
-          <label className="flex items-center gap-2 text-sm text-zinc-700">
-            <input
-              type="radio"
-              name="mndaTerm"
-              checked={mndaTerm.type === "expires"}
-              onChange={() => update("mndaTerm", { type: "expires", years: mndaYears })}
-            />
-            Expires
+        <OptionGroup legend="MNDA term">
+          <div className={optionClass}>
+            <label className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="mndaTerm"
+                checked={mndaTerm.type === "expires"}
+                onChange={() => update("mndaTerm", { type: "expires", years: mndaYears })}
+              />
+              Expires after
+            </label>
             <YearsInput
+              label="MNDA term in years"
               value={mndaYears}
               disabled={mndaTerm.type !== "expires"}
               onChange={(years) => update("mndaTerm", { type: "expires", years })}
             />
-            year(s) from the effective date
-          </label>
-          <label className="flex items-center gap-2 text-sm text-zinc-700">
+            <span aria-hidden="true">year(s)</span>
+          </div>
+          <label className={optionClass}>
             <input
               type="radio"
               name="mndaTerm"
@@ -123,25 +167,28 @@ export function NdaForm({ values, onChange }: NdaFormProps) {
             />
             Continues until terminated
           </label>
-        </div>
+        </OptionGroup>
 
-        <div className="space-y-2">
-          <span className="text-sm font-medium text-zinc-800">Term of confidentiality</span>
-          <label className="flex items-center gap-2 text-sm text-zinc-700">
-            <input
-              type="radio"
-              name="confidentialityTerm"
-              checked={confidentialityTerm.type === "years"}
-              onChange={() => update("confidentialityTerm", { type: "years", years: confidentialityYears })}
-            />
+        <OptionGroup legend="Term of confidentiality">
+          <div className={optionClass}>
+            <label className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="confidentialityTerm"
+                checked={confidentialityTerm.type === "years"}
+                onChange={() => update("confidentialityTerm", { type: "years", years: confidentialityYears })}
+              />
+              For
+            </label>
             <YearsInput
+              label="Term of confidentiality in years"
               value={confidentialityYears}
               disabled={confidentialityTerm.type !== "years"}
               onChange={(years) => update("confidentialityTerm", { type: "years", years })}
             />
-            year(s) from the effective date
-          </label>
-          <label className="flex items-center gap-2 text-sm text-zinc-700">
+            <span aria-hidden="true">year(s)</span>
+          </div>
+          <label className={optionClass}>
             <input
               type="radio"
               name="confidentialityTerm"
@@ -150,7 +197,7 @@ export function NdaForm({ values, onChange }: NdaFormProps) {
             />
             In perpetuity
           </label>
-        </div>
+        </OptionGroup>
 
         <Field label="Governing law" hint="State whose laws govern the agreement">
           <input
@@ -182,34 +229,15 @@ export function NdaForm({ values, onChange }: NdaFormProps) {
 
       {([0, 1] as const).map((index) => (
         <Section key={index} title={`Party ${index + 1}`}>
-          <Field label="Name">
-            <input
-              value={values.parties[index].name}
-              onChange={(event) => updateParty(index, "name", event.target.value)}
-              className={inputClass}
-            />
-          </Field>
-          <Field label="Title">
-            <input
-              value={values.parties[index].title}
-              onChange={(event) => updateParty(index, "title", event.target.value)}
-              className={inputClass}
-            />
-          </Field>
-          <Field label="Company">
-            <input
-              value={values.parties[index].company}
-              onChange={(event) => updateParty(index, "company", event.target.value)}
-              className={inputClass}
-            />
-          </Field>
-          <Field label="Notice address" hint="Email or postal address">
-            <input
-              value={values.parties[index].noticeAddress}
-              onChange={(event) => updateParty(index, "noticeAddress", event.target.value)}
-              className={inputClass}
-            />
-          </Field>
+          {PARTY_FIELDS.map(({ field, label, hint }) => (
+            <Field key={field} label={label} hint={hint}>
+              <input
+                value={values.parties[index][field]}
+                onChange={(event) => updateParty(index, field, event.target.value)}
+                className={inputClass}
+              />
+            </Field>
+          ))}
         </Section>
       ))}
     </form>

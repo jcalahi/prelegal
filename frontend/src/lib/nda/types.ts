@@ -25,7 +25,21 @@ export interface NdaTemplates {
   standardTerms: string;
 }
 
-const emptyParty: PartyValues = { name: "", title: "", company: "", noticeAddress: "" };
+export const MIN_YEARS = 1;
+export const MAX_YEARS = 99;
+
+/** Limits a number of years to a whole number from MIN_YEARS to MAX_YEARS. */
+export function clampYears(years: number): number {
+  if (!Number.isFinite(years)) return MIN_YEARS;
+  return Math.min(MAX_YEARS, Math.max(MIN_YEARS, Math.floor(years)));
+}
+
+/** The years of a fixed-length term, or the default of 1 for an open-ended one. */
+export function termYears(term: NdaValues["mndaTerm"] | NdaValues["confidentialityTerm"]): number {
+  return "years" in term ? term.years : MIN_YEARS;
+}
+
+const emptyParty = (): PartyValues => ({ name: "", title: "", company: "", noticeAddress: "" });
 
 export const DEFAULT_NDA_VALUES: NdaValues = {
   purpose: "Evaluating whether to enter into a business relationship with the other party.",
@@ -35,5 +49,5 @@ export const DEFAULT_NDA_VALUES: NdaValues = {
   governingLaw: "",
   jurisdiction: "",
   modifications: "",
-  parties: [emptyParty, emptyParty],
+  parties: [emptyParty(), emptyParty()],
 };
